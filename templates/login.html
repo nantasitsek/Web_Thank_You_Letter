@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>เข้าสู่ระบบ - Letter Manager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Noto+Serif+Thai:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --tu-red: #A31F34;
+            --tu-red-dark: #6E1522;
+            --tu-gold: #C9973A;
+        }
+        body {
+            font-family: 'Sarabun', sans-serif;
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, var(--tu-red-dark) 0%, var(--tu-red) 55%, #8a1c2c 100%);
+            background-attachment: fixed;
+        }
+        .login-card {
+            width: 100%; max-width: 400px; padding: 2.25rem 2rem;
+            border-radius: 16px;
+            box-shadow: 0 20px 50px -12px rgba(0,0,0,0.45);
+            background: white;
+            border-top: 4px solid var(--tu-gold);
+        }
+        .login-title {
+            font-family: 'Noto Serif Thai', serif;
+            font-weight: 700;
+            color: var(--tu-red-dark);
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        .form-control:focus {
+            border-color: var(--tu-red);
+            box-shadow: 0 0 0 0.2rem rgba(163, 31, 52, 0.15);
+        }
+        .btn-primary {
+            background-color: var(--tu-red);
+            border-color: var(--tu-red);
+            box-shadow: 0 4px 12px rgba(163, 31, 52, 0.3);
+        }
+        .btn-primary:hover { background-color: var(--tu-red-dark); border-color: var(--tu-red-dark); }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <h3 class="login-title">เข้าสู่ระบบ<br><small class="text-muted" style="font-size: 16px; font-family: 'Sarabun', sans-serif; font-weight: 400;">TULIB Thank You Letter</small></h3>
+        
+        {% if error %}
+        <div class="alert alert-danger py-2 text-center" role="alert">
+            {{ error }}
+        </div>
+        {% endif %}
+        
+        <form method="POST" action="/login">
+            <div class="mb-3">
+                <label class="form-label fw-bold">ชื่อผู้ใช้งาน (Username)</label>
+                <input type="text" name="username" class="form-control" placeholder="กรอกชื่อผู้ใช้..." required>
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-bold">รหัสผ่าน (Password)</label>
+                <input type="password" name="password" class="form-control" placeholder="กรอกรหัสผ่าน..." required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 fw-bold">Sign In</button>
+        </form>
+
+        <div class="mt-4 pt-3 border-top text-center text-muted" style="font-size: 13px;">
+            <p class="mb-1"><strong>ข้อมูลทดสอบ:</strong></p>
+            <p class="mb-0">Admin: <code>admin</code> / <code>1234</code></p>
+            <p class="mb-0">ผู้บริหาร: <code>boss</code> / <code>5678</code></p>
+        </div>
+    </div>
+</body>
+</html>

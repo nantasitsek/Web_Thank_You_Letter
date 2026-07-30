@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>ระบบจัดการจดหมาย</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- เพิ่ม Bootstrap Icons สำหรับไอคอนรูปคน -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Noto+Serif+Thai:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ===== โทนสีแดง-ทอง (TULIB Letter Manager) ===== */
+        :root {
+            --tu-red: #A31F34;
+            --tu-red-dark: #6E1522;
+            --tu-red-soft: #F6E4E6;
+            --tu-gold: #C9973A;
+            --bg: #FAF6F3;
+            --ink: #2C2220;
+            --muted: #8A7B76;
+            --shadow-red: 0 10px 28px -10px rgba(163, 31, 52, 0.45);
+            --shadow-soft: 0 6px 20px rgba(44, 34, 32, 0.08);
+
+            --bs-primary: #A31F34;
+            --bs-primary-rgb: 163, 31, 52;
+            --bs-link-color: #A31F34;
+            --bs-link-hover-color: #6E1522;
+        }
+
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: var(--bg);
+            color: var(--ink);
+        }
+        h1, h2, h3, h4, h5 {
+            font-family: 'Noto Serif Thai', 'Sarabun', serif;
+            color: var(--tu-red-dark);
+        }
+
+        /* Navbar: ไล่เฉดแดงเข้ม-กลาง คั่นด้วยเส้นทองแบบหัวจดหมายราชการ */
+        .navbar.bg-dark {
+            background: linear-gradient(120deg, var(--tu-red-dark), var(--tu-red)) !important;
+            box-shadow: var(--shadow-red);
+            border-bottom: 3px solid var(--tu-gold);
+        }
+        .navbar-brand {
+            font-family: 'Noto Serif Thai', serif;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+        .navbar .nav-link {
+            position: relative;
+            transition: color .2s ease;
+        }
+        .navbar .nav-link:hover { color: #fff !important; }
+        .navbar .nav-link.text-warning { color: var(--tu-gold) !important; }
+        .navbar .btn-outline-light:hover {
+            background: var(--tu-gold);
+            border-color: var(--tu-gold);
+            color: var(--tu-red-dark);
+        }
+
+        /* ปุ่มและองค์ประกอบสีแดงหลัก */
+        .btn-primary {
+            background-color: var(--tu-red);
+            border-color: var(--tu-red);
+            box-shadow: 0 4px 12px rgba(163, 31, 52, 0.28);
+        }
+        .btn-primary:hover, .btn-primary:focus {
+            background-color: var(--tu-red-dark);
+            border-color: var(--tu-red-dark);
+        }
+        .btn-outline-primary { color: var(--tu-red); border-color: var(--tu-red); }
+        .btn-outline-primary:hover { background-color: var(--tu-red); border-color: var(--tu-red); }
+        .text-primary { color: var(--tu-red) !important; }
+        .border-primary { border-color: var(--tu-red) !important; }
+        a { color: var(--tu-red); }
+        a:hover { color: var(--tu-red-dark); }
+
+        /* การ์ด / โมดัล: เงานุ่ม มุมโค้ง */
+        .card, .modal-content {
+            border: none;
+            border-radius: 14px;
+            box-shadow: var(--shadow-soft);
+        }
+        .modal-header.bg-primary {
+            background: linear-gradient(120deg, var(--tu-red-dark), var(--tu-red)) !important;
+            border-bottom: 3px solid var(--tu-gold);
+        }
+        .bg-light { background-color: var(--tu-red-soft) !important; }
+
+        /* ตาราง */
+        .table { border-radius: 10px; overflow: hidden; box-shadow: var(--shadow-soft); }
+        .table-hover tbody tr:hover { background-color: var(--tu-red-soft); }
+        .table-dark { --bs-table-bg: var(--tu-red-dark); --bs-table-color: #fff; }
+
+        .badge.bg-warning { background-color: var(--tu-gold) !important; }
+        .badge.bg-info { background-color: #4A7C8C !important; }
+
+        /* ปุ่ม / ช่องกรอกโฟกัส */
+        .form-control:focus, .form-select:focus {
+            border-color: var(--tu-red);
+            box-shadow: 0 0 0 0.2rem rgba(163, 31, 52, 0.15);
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">จดหมายตอบขอบคุณ</a>
+            
+            <div class="collapse navbar-collapse d-flex justify-content-between">
+                <!-- ส่วนที่ 1: เมนูด้านซ้าย (แสดงตามสิทธิ์การใช้งาน) -->
+                <div class="navbar-nav">
+                    <!-- เมนูสำหรับ Admin -->
+                    {% if session.get('role') == 'admin' %}
+                        <a class="nav-link" href="/create">สร้างจดหมาย</a>
+                        <a class="nav-link" href="/upload_excel">อัปโหลด Excel</a> <!-- 🌟 เปลี่ยนลิงก์ถูกต้องเป๊ะครับ -->
+                        <a class="nav-link" href="/history">ประวัติจดหมาย</a>
+                    {% endif %}
+                    
+                    <!-- เมนูสำหรับ ผู้บริหาร (Signer) -->
+                    {% if session.get('role') == 'signer' %}
+                        <a class="nav-link text-warning fw-bold" href="/signer">หน้าลงลายมือชื่อ (Pending)</a>
+                    {% endif %}
+                </div>
+                
+                <!-- ส่วนที่ 2: เมนูด้านขวา (ชื่อผู้ใช้งาน และ ปุ่ม Sign Out) -->
+                {% if session.get('username') %}
+                <div class="navbar-nav align-items-center">
+                    <span class="text-light me-3">
+                        <i class="bi bi-person-circle"></i> สวัสดี, {{ session.get('display_name') }}
+                    </span>
+                    <a class="btn btn-outline-light btn-sm fw-bold" href="/logout">Sign Out</a>
+                </div>
+                {% endif %}
+            </div>
+            
+        </div>
+    </nav>
+    
+    <div class="container mt-4">
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- ⚠️ ต้องเพิ่มบรรทัดนี้ลงไปก่อนปิด body ครับ (สคริปต์เพื่อให้ Modal เด้ง) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบลงลายมือชื่อผู้บริหาร</title>
+    <!-- นำเข้า PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Noto+Serif+Thai:wght@600;700&display=swap');
+
+        :root {
+            --tu-red: #A31F34;
+            --tu-red-dark: #6E1522;
+            --tu-red-soft: #F6E4E6;
+            --tu-gold: #C9973A;
+        }
+        body { font-family: 'Sarabun', sans-serif; background: linear-gradient(160deg, #FAF6F3, #F1E3E1); margin: 0; padding: 20px; }
+        .header { text-align: center; margin-bottom: 20px; }
+        .header h2 { font-family: 'Noto Serif Thai', serif; color: var(--tu-red-dark); }
+        .container { display: flex; gap: 20px; max-width: 1400px; margin: 0 auto; background: white; padding: 20px; border-radius: 14px; box-shadow: 0 16px 40px -12px rgba(110, 21, 34, 0.28); height: 85vh; border-top: 4px solid var(--tu-gold); }
+        .doc-list { flex: 1; border-right: 1px solid #eee; padding-right: 15px; overflow-y: auto; }
+        .doc-item { background: #faf9f8; padding: 15px; margin-bottom: 10px; border-radius: 8px; cursor: pointer; border: 1px solid #e6dedd; transition: 0.2s; }
+        .doc-item:hover, .doc-item.active { background: var(--tu-red-soft); border-color: var(--tu-red); }
+        
+        /* พื้นที่แสดง PDF */
+        .pdf-viewer { 
+            flex: 2; 
+            border: 1px solid #ddd; 
+            border-radius: 8px; 
+            overflow: auto; 
+            background: #525659;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+        #pdf-wrapper {
+            position: relative;
+            display: inline-block;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            background: white;
+        }
+        #pdf-render { display: block; }
+        
+        /* 🌟 กรอบลายเซ็น (ปรับให้คุมสัดส่วนด้วย JS แทน) */
+        #sig-container {
+            position: absolute;
+            top: 50px;
+            left: 50px;
+            width: 150px;
+            height: 75px;
+            border: 2px dashed #e74c3c;
+            background-color: rgba(255,255,255,0.6);
+            display: none;
+            z-index: 100;
+            overflow: hidden;
+            box-sizing: border-box;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            /* ปิด resize: both ของเดิม เพราะจะใช้ JS คุมสัดส่วนแทน */
+        }
+        #sig-container:hover {
+            border: 2px dashed #2980b9;
+        }
+        
+        /* 🌟 ปุ่มมุมขวาล่างสำหรับย่อขยาย (ล็อกสัดส่วน) */
+        .resize-handle {
+            width: 15px;
+            height: 15px;
+            background-color: var(--tu-red);
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            cursor: nwse-resize;
+            border-radius: 50% 0 0 0;
+            z-index: 101;
+        }
+
+        /* รูปภาพลายเซ็น */
+        #sig-img {
+            width: 100%;
+            height: 100%;
+            pointer-events: none; 
+            object-fit: contain; /* ช่วยให้รูปรักษาสัดส่วนในกรอบ */
+        }
+
+        .control-panel { flex: 1.2; display: flex; flex-direction: column; gap: 15px; padding-left: 15px; overflow-y: auto; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 10px; }
+        .tab-btn { flex: 1; padding: 10px; cursor: pointer; border: 1px solid #ddd; background: #eee; border-radius: 6px; text-align: center; font-weight: bold; transition: .2s; }
+        .tab-btn.active { background: var(--tu-red); color: white; border-color: var(--tu-red); box-shadow: 0 4px 10px rgba(163,31,52,0.25); }
+        
+        .tab-content { display: none; border: 2px dashed #d8c6c4; padding: 15px; border-radius: 8px; text-align: center; background: #fdfdfd; }
+        .tab-content.active { display: block; }
+        
+        canvas#signature-pad { border: 1px solid #ccc; background: white; cursor: crosshair; width: 100%; height: 150px; border-radius: 4px; touch-action: none; }
+        
+        .btn { padding: 12px 20px; font-size: 16px; font-family: 'Sarabun', sans-serif; font-weight: 600; border: none; border-radius: 8px; cursor: pointer; width: 100%; margin-top: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.12); transition: transform .15s ease, box-shadow .15s ease; }
+        .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(0,0,0,0.18); }
+        .btn-success { background-color: #2f9e5b; color: white; }
+        .btn-success:disabled { background-color: #b9aeac; cursor: not-allowed; box-shadow: none; }
+        .btn-primary { background-color: var(--tu-red); color: white; }
+        .btn-primary:disabled { background-color: #b9aeac; cursor: not-allowed; box-shadow: none; }
+        .btn-clear { background-color: #c0392b; color: white; padding: 8px; margin-top: 10px; }
+        .btn-back { background-color: var(--tu-red-dark); color: white; }
+        
+        .user-badge {
+            position: fixed;
+            top: 16px;
+            right: 20px;
+            background: white;
+            padding: 8px 16px;
+            border-radius: 30px;
+            box-shadow: 0 6px 16px rgba(110, 21, 34, 0.2);
+            border: 1px solid var(--tu-red-soft);
+            font-size: 14px;
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .user-badge .branch-tag { background: var(--tu-red); color: white; padding: 2px 10px; border-radius: 20px; font-weight: 600; font-size: 13px; }
+        .user-badge .logout-link { color: var(--tu-red-dark); text-decoration: none; font-weight: 600; margin-left: 4px; border-left: 1px solid #eee; padding-left: 8px; }
+        
+        /* Checkbox Style */
+        .save-sig-container { margin-top: 15px; padding: 10px; background: #eee; border-radius: 8px; font-weight: 600; color: #333; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h2>ระบบลงลายมือชื่อผู้บริหาร</h2>
+        <p style="color: #666;">นำลายเซ็นไปวางบน PDF > ลากจัดตำแหน่ง & ดึงมุมขวาล่างเพื่อย่อขยาย > กดบันทึก</p>
+    </div>
+
+    <div class="container">
+        <!-- 1. รายการเอกสาร -->
+        <div class="doc-list">
+            <h3>รายการรอเซ็น</h3>
+            {% if records %}
+                {% for r in records %}
+                <div class="doc-item" onclick="selectDocument('{{ r[0] }}', '{{ r[8] }}', this)">
+                    <strong>เลขที่:</strong> {{ r[1] }}<br><small>{{ r[8] }}</small>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p style="color: #e74c3c;">ไม่มีเอกสารรอเซ็น</p>
+            {% endif %}
+        </div>
+
+        <!-- 2. แสดงไฟล์ PDF -->
+        <div class="pdf-viewer">
+            <div id="pdf-wrapper">
+                <canvas id="pdf-render"></canvas>
+                <!-- กล่องลายเซ็น (Draggable & Custom Resizable) -->
+                <div id="sig-container">
+                    <img id="sig-img" alt="Signature">
+                    <!-- ปุ่มสำหรับดึงย่อขยาย -->
+                    <div class="resize-handle" id="resize-handle"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. จัดการลายเซ็น -->
+        <div class="control-panel">
+            <a href="/history"><button class="btn btn-back">กลับหน้ารายการ</button></a>
+            <h4 id="selected-doc-name" style="color: #A31F34;">กรุณาเลือกเอกสารจากด้านซ้าย</h4>
+            
+            <div class="tabs">
+                <div class="tab-btn active" onclick="switchTab('draw')">วาดลายเซ็น</div>
+                <div class="tab-btn" onclick="switchTab('upload')">อัปโหลดรูป</div>
+                <!-- 🌟 แสดงแท็บ 'ลายเซ็นเดิม' เฉพาะเมื่อผู้บริหารมีลายเซ็นที่เซฟไว้แล้ว -->
+                {% if sig_url %}
+                <div class="tab-btn" style="background: #2f9e5b; color: white;" onclick="switchTab('saved')">ลายเซ็นที่เซฟไว้</div>
+                {% endif %}
+            </div>
+
+            <!-- หมวดวาดลายเซ็น -->
+            <div id="tab-draw" class="tab-content active">
+                <canvas id="signature-pad" width="300" height="150"></canvas>
+                <button class="btn btn-clear" id="clear-canvas">ลบลายเซ็นที่วาด</button>
+            </div>
+
+            <!-- หมวดอัปโหลด -->
+            <div id="tab-upload" class="tab-content">
+                <input type="file" id="signature-upload" accept="image/png, image/jpeg" disabled>
+            </div>
+            
+            <!-- 🌟 หมวดลายเซ็นเดิม (โชว์รูปลายเซ็นเก่า) -->
+            {% if sig_url %}
+            <div id="tab-saved" class="tab-content">
+                <p class="text-success mb-2" style="color: #2f9e5b;"><strong>ตรวจพบลายเซ็นเดิมของคุณในระบบ</strong></p>
+                <img src="{{ sig_url }}" style="max-height: 100px; border: 1px solid #ccc; background: white; padding: 5px; border-radius: 5px; display: block; margin: 0 auto 10px;">
+                
+                <!-- 🌟 เพิ่มปุ่มลบลายเซ็นตรงนี้ -->
+                <button type="button" class="btn" style="background-color: #e74c3c; color: white; width: auto; padding: 6px 16px; font-size: 14px; margin: 0 auto;" onclick="deleteSavedSignature()">
+                    🗑️ ลบลายเซ็นนี้
+                </button>
+            </div>
+            {% endif %}
+
+            <!-- 🌟 ตัวเลือกเซฟลายเซ็น (สำหรับใช้วันหลัง) -->
+            <div class="save-sig-container text-center">
+                <label style="cursor: pointer;">
+                    <input type="checkbox" id="save-sig-checkbox" checked> บันทึกลายเซ็นนี้ไว้ใช้ในครั้งถัดไป
+                </label>
+            </div>
+
+            <button class="btn btn-primary" id="btn-apply-sig" disabled>1. นำลายเซ็นไปวางบนเอกสาร</button>
+            
+            <input type="hidden" id="current-doc-id">
+            <button class="btn btn-success" id="btn-save" disabled>2. ยืนยันตำแหน่งและบันทึก</button>
+        </div>
+        
+        <div class="user-badge">
+            <span class="branch-tag">{{ session.get('branch') }}</span>
+             {{ session.get('display_name') }}
+            <a href="/logout" class="logout-link">ออกจากระบบ</a>
+        </div>
+    </div>
+
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+        let currentMode = 'draw';
+        let finalSignatureBlob = null;
+        let imageAspectRatio = 2; // สัดส่วนตั้งต้น (กว้าง / สูง)
+        
+        const pdfCanvas = document.getElementById('pdf-render');
+        const pdfWrapper = document.getElementById('pdf-wrapper');
+        const sigContainer = document.getElementById('sig-container');
+        const sigImg = document.getElementById('sig-img');
+        const resizeHandle = document.getElementById('resize-handle');
+
+        // 🌟 1. ดักจับตอนรูปโหลดเสร็จ เพื่อคำนวณสัดส่วน กว้างxสูง ทันที
+        sigImg.onload = function() {
+            if (this.naturalHeight > 0) {
+                imageAspectRatio = this.naturalWidth / this.naturalHeight;
+                // ปรับความสูงของกรอบให้ตรงกับสัดส่วนจริงของรูปอัตโนมัติ
+                let currentW = sigContainer.offsetWidth;
+                sigContainer.style.height = (currentW / imageAspectRatio) + 'px';
+            }
+        };
+
+        function selectDocument(id, fileName, element) {
+            document.querySelectorAll('.doc-item').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+            
+            document.getElementById('selected-doc-name').innerText = 'กำลังจัดการ: ' + fileName;
+            document.getElementById('current-doc-id').value = id;
+            document.getElementById('signature-upload').disabled = false;
+            document.getElementById('btn-apply-sig').disabled = false;
+            sigContainer.style.display = 'none';
+
+            const loadingTask = pdfjsLib.getDocument('/static/pdfs/' + fileName);
+            loadingTask.promise.then(pdf => {
+                return pdf.getPage(1);
+            }).then(page => {
+                const scale = 1.3; 
+                const viewport = page.getViewport({ scale: scale });
+                const context = pdfCanvas.getContext('2d');
+                
+                pdfCanvas.height = viewport.height;
+                pdfCanvas.width = viewport.width;
+                pdfWrapper.style.width = viewport.width + 'px';
+                pdfWrapper.style.height = viewport.height + 'px';
+
+                const renderContext = { canvasContext: context, viewport: viewport };
+                page.render(renderContext);
+            });
+        }
+
+        function switchTab(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('tab-' + mode).classList.add('active');
+            
+            // ซ่อนปุ่มเซฟถ้าเลือกลายเซ็นเดิม (เพราะเซฟไปแล้ว)
+            if(mode === 'saved') {
+                document.querySelector('.save-sig-container').style.display = 'none';
+            } else {
+                document.querySelector('.save-sig-container').style.display = 'block';
+            }
+        }
+
+        // ------------------------------------
+        // ระบบวาดลายเซ็น (ของเดิม)
+        // ------------------------------------
+        const sigPad = document.getElementById('signature-pad');
+        const ctxSig = sigPad.getContext('2d');
+        let isDrawing = false;
+
+        sigPad.addEventListener('mousedown', startDrawing);
+        sigPad.addEventListener('mousemove', draw);
+        sigPad.addEventListener('mouseup', stopDrawing);
+        sigPad.addEventListener('mouseout', stopDrawing);
+        sigPad.addEventListener('touchstart', (e) => { e.preventDefault(); startDrawing(e.touches[0]); }, {passive: false});
+        sigPad.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e.touches[0]); }, {passive: false});
+        sigPad.addEventListener('touchend', stopDrawing);
+
+        function startDrawing(e) { isDrawing = true; draw(e); }
+        function stopDrawing() { isDrawing = false; ctxSig.beginPath(); }
+        function draw(e) {
+            if (!isDrawing) return;
+            const rect = sigPad.getBoundingClientRect();
+            const x = (e.clientX - rect.left) * (sigPad.width / rect.width);
+            const y = (e.clientY - rect.top) * (sigPad.height / rect.height);
+            ctxSig.lineWidth = 3;
+            ctxSig.lineCap = 'round';
+            ctxSig.lineTo(x, y);
+            ctxSig.stroke();
+            ctxSig.beginPath();
+            ctxSig.moveTo(x, y);
+        }
+
+        document.getElementById('clear-canvas').addEventListener('click', () => {
+            ctxSig.clearRect(0, 0, sigPad.width, sigPad.height);
+            sigContainer.style.display = 'none';
+        });
+
+        function isCanvasBlank(canvas) {
+            const blank = document.createElement('canvas');
+            blank.width = canvas.width;
+            blank.height = canvas.height;
+            return canvas.toDataURL() === blank.toDataURL();
+        }
+
+        // ------------------------------------
+        // นำลายเซ็นไปแปะ
+        // ------------------------------------
+        document.getElementById('btn-apply-sig').addEventListener('click', function() {
+            if (currentMode === 'draw') {
+                if (isCanvasBlank(sigPad)) { alert('กรุณาวาดลายเซ็นก่อน!'); return; }
+                sigImg.src = sigPad.toDataURL('image/png'); // จะไปทริกเกอร์ onload ด้านบน
+                sigContainer.style.display = 'block';
+                document.getElementById('btn-save').disabled = false;
+                sigPad.toBlob(blob => { finalSignatureBlob = blob; }, 'image/png');
+                
+            } else if (currentMode === 'upload') {
+                const file = document.getElementById('signature-upload').files[0];
+                if (!file) { alert('กรุณาอัปโหลดรูปภาพก่อน!'); return; }
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    sigImg.src = e.target.result;
+                    sigContainer.style.display = 'block';
+                    document.getElementById('btn-save').disabled = false;
+                }
+                reader.readAsDataURL(file);
+                finalSignatureBlob = file;
+                
+            } else if (currentMode === 'saved') {
+                // 🌟 ดึงลายเซ็นที่บันทึกไว้มาใช้
+                sigImg.src = '{{ sig_url }}'; 
+                sigContainer.style.display = 'block';
+                document.getElementById('btn-save').disabled = false;
+                finalSignatureBlob = null; // ไม่ต้องส่งไฟล์ใหม่
+            }
+        });
+
+        // ------------------------------------
+        // 🌟 ระบบลาก (Drag) 
+        // ------------------------------------
+        let isDraggingSig = false;
+        let offsetX = 0; let offsetY = 0;
+
+        sigContainer.addEventListener('mousedown', dragStart);
+        document.addEventListener('mousemove', drag);
+        document.addEventListener('mouseup', dragEnd);
+        
+        sigContainer.addEventListener('touchstart', (e) => { dragStart(e.touches[0]); }, {passive: false});
+        document.addEventListener('touchmove', (e) => { if(isDraggingSig) e.preventDefault(); drag(e.touches[0]); }, {passive: false});
+        document.addEventListener('touchend', dragEnd);
+
+        function dragStart(e) {
+            // ห้ามลากถ้าไปกดโดนปุ่มย่อขยาย
+            if (e.target === resizeHandle) return;
+            
+            isDraggingSig = true;
+            sigContainer.style.cursor = 'grabbing';
+            const rect = sigContainer.getBoundingClientRect();
+            offsetX = e.clientX - rect.left;
+            offsetY = e.clientY - rect.top;
+        }
+
+        function drag(e) {
+            if (!isDraggingSig) return;
+            const wrapperRect = pdfWrapper.getBoundingClientRect();
+            let newX = e.clientX - wrapperRect.left - offsetX;
+            let newY = e.clientY - wrapperRect.top - offsetY;
+            
+            newX = Math.max(0, Math.min(newX, pdfWrapper.offsetWidth - sigContainer.offsetWidth));
+            newY = Math.max(0, Math.min(newY, pdfWrapper.offsetHeight - sigContainer.offsetHeight));
+            
+            sigContainer.style.left = newX + 'px';
+            sigContainer.style.top = newY + 'px';
+        }
+
+        function dragEnd() { 
+            isDraggingSig = false; 
+            sigContainer.style.cursor = 'move';
+        }
+
+        // ------------------------------------
+        // 🌟 ระบบย่อขยายแบบ "ล็อกสัดส่วน" (Aspect Ratio)
+        // ------------------------------------
+        let isResizing = false;
+        let startResizeW, startResizeX;
+
+        resizeHandle.addEventListener('mousedown', initResize);
+        document.addEventListener('mousemove', resizeBox);
+        document.addEventListener('mouseup', stopResize);
+        
+        // สำหรับมือถือ
+        resizeHandle.addEventListener('touchstart', (e) => { initResize(e.touches[0]); }, {passive: false});
+        document.addEventListener('touchmove', (e) => { if(isResizing) { e.preventDefault(); resizeBox(e.touches[0]); }}, {passive: false});
+        document.addEventListener('touchend', stopResize);
+
+        function initResize(e) {
+            e.stopPropagation(); // สำคัญมาก! หยุดไม่ให้ event ลาก (drag) ทำงานซ้อน
+            isResizing = true;
+            startResizeX = e.clientX;
+            startResizeW = sigContainer.offsetWidth;
+        }
+
+        function resizeBox(e) {
+            if (!isResizing) return;
+            const dx = e.clientX - startResizeX;
+            let newW = startResizeW + dx;
+            
+            if (newW < 50) newW = 50; // กันไม่ให้เล็กเกินไป
+            
+            // 🌟 หัวใจสำคัญ: คำนวณความสูงให้แปรผันตามความกว้างเป๊ะๆ
+            let newH = newW / imageAspectRatio;
+            
+            sigContainer.style.width = newW + 'px';
+            sigContainer.style.height = newH + 'px';
+        }
+
+        function stopResize() {
+            isResizing = false;
+        }
+
+        // ------------------------------------
+        // ยืนยันตำแหน่งและบันทึก
+        // ------------------------------------
+        document.getElementById('btn-save').addEventListener('click', function() {
+            const docId = document.getElementById('current-doc-id').value;
+            // ถ้าไม่ใช่โหมด saved ต้องมีรูปใหม่ 
+            if (!docId || (currentMode !== 'saved' && !finalSignatureBlob)) return; 
+
+            const pX = sigContainer.offsetLeft / pdfWrapper.offsetWidth;
+            const pY = sigContainer.offsetTop / pdfWrapper.offsetHeight;
+            const pW = sigContainer.offsetWidth / pdfWrapper.offsetWidth;
+            const pH = sigContainer.offsetHeight / pdfWrapper.offsetHeight;
+
+            const btn = document.getElementById('btn-save');
+            btn.disabled = true;
+            btn.innerText = 'กำลังประทับลายเซ็น...';
+
+            const formData = new FormData();
+            formData.append('document_id', docId);
+            formData.append('x', pX);
+            formData.append('y', pY);
+            formData.append('w', pW);
+            formData.append('h', pH);
+            
+            // 🌟 ส่งค่าแจ้งระบบหลังบ้านว่าใช้ลายเซ็นเดิม หรือต้องการเซฟใหม่
+            formData.append('use_saved', currentMode === 'saved' ? 'true' : 'false');
+            formData.append('save_signature', document.getElementById('save-sig-checkbox').checked ? 'true' : 'false');
+
+            // ถ้ามีการวาดหรืออัปโหลดใหม่ ให้แนบไฟล์ไปด้วย
+            if (currentMode !== 'saved' && finalSignatureBlob) {
+                formData.append('signature', finalSignatureBlob, 'signature.png');
+            }
+
+            fetch('/api/sign_document', { method: 'POST', body: formData })
+            .then(res => res.json())
+            .then(data => {
+                if(data.status === 'success') {
+                    alert('ประทับลายเซ็นสำเร็จ!');
+                    window.location.reload();
+                } else {
+                    alert('Error: ' + data.message);
+                    btn.disabled = false; btn.innerText = '2. ยืนยันตำแหน่งและบันทึก';
+                }
+            }).catch(err => {
+                alert('การเชื่อมต่อล้มเหลว');
+                btn.disabled = false; btn.innerText = '2. ยืนยันตำแหน่งและบันทึก';
+            });
+        });
+        // ------------------------------------
+        // ลบลายเซ็นที่เซฟไว้
+        // ------------------------------------
+        function deleteSavedSignature() {
+            if(confirm('คุณแน่ใจหรือไม่ว่าต้องการลบลายเซ็นที่บันทึกไว้นี้?\n(หากลบแล้วจะต้องวาดหรืออัปโหลดใหม่ในครั้งหน้า)')) {
+                fetch('/api/delete_signature', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if(data.status === 'success') {
+                        alert('ลบลายเซ็นเดิมเรียบร้อยแล้ว!');
+                        window.location.reload(); // รีโหลดหน้าเพื่อรีเซ็ตแท็บ
+                    } else {
+                        alert('เกิดข้อผิดพลาด: ' + data.message);
+                    }
+                })
+                .catch(err => {
+                    alert('การเชื่อมต่อล้มเหลว');
+                });
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <h2 class="mb-4">อัปโหลดข้อมูลจากไฟล์ Excel</h2>
+        
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <p class="text-muted">กรุณาเลือกสาขาห้องสมุด และอัปโหลดไฟล์ Excel (.xlsx) เพื่อสร้างจดหมายอัตโนมัติ (ระบบจะตรวจจับภาษาไทย/อังกฤษจากชื่ออัตโนมัติ)</p>
+                
+                <form method="POST" enctype="multipart/form-data">
+                    
+                    <!-- 🌟 เพิ่มช่องเลือกสาขาตรงนี้ -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-primary">เลือกสาขาห้องสมุด (Branch)</label>
+                        <select name="branch" class="form-select border-primary" required>
+                            <option value="" disabled selected>-- กรุณาเลือกสาขา --</option>
+                            <option value="Pridi">หอสมุดปรีดี พนมยงค์ (Pridi)</option>
+                            <option value="Puay">หอสมุดป๋วย อึ๊งภากรณ์ (Puay)</option>
+                            <option value="Law">ห้องสมุดสัญญา ธรรมศักดิ์ (Law)</option>
+                            <option value="Business">ห้องสมุดสังเวียน อินทรวิชัย (Business)</option>
+                            <option value="Political">ห้องสมุดดิเรก ชัยนาม (Political)</option>
+                            <option value="JC">ห้องสมุดวารสารศาสตร์ (JC)</option>
+                            <option value="Economic">ห้องสมุดป๋วย อึ๊งภากรณ์ (Economic)</option>
+                            <option value="Medicine">ห้องสมุดนงเยาว์ ชัยเสรี (Medicine)</option>
+                            <option value="Lampang">ห้องสมุดบุญชู ตรีทอง (Lampang)</option>
+                            <option value="Pattaya">ห้องสมุดพัทยา (Pattaya)</option>
+                            <option value="Public">ห้องสมุดประชาชน (Public)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="excel_file" class="form-label fw-bold">เลือกไฟล์ Excel</label>
+                        <input class="form-control" type="file" id="excel_file" name="excel_file" accept=".xlsx, .xls" required>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-success">อัปโหลดและสร้างจดหมาย</button>
+                    <a href="/history" class="btn btn-secondary">ยกเลิก</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

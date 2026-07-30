@@ -1,0 +1,453 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>ประวัติการสร้างจดหมาย</h2>
+
+    <!-- ช่องค้นหาและตัวกรองสาขา -->
+    <form method="GET" action="/history" class="mb-4 d-flex gap-2">
+        <input type="text" name="search" class="form-control" placeholder="ค้นหาด้วย เลขที่ (Doc_No)..." value="{{ request.args.get('search', '') }}" style="max-width: 300px;">
+        
+        <select name="branch" class="form-select" style="max-width: 250px;">
+            <option value="">-- ดูจดหมายทุกสาขา --</option>
+            <option value="Pridi" {% if current_branch == 'Pridi' %}selected{% endif %}>หอสมุดปรีดี พนมยงค์</option>
+            <option value="Puay" {% if current_branch == 'Puay' %}selected{% endif %}>หอสมุดป๋วย อึ๊งภากรณ์</option>
+            <option value="Law" {% if current_branch == 'Law' %}selected{% endif %}>ห้องสมุดสัญญา ธรรมศักดิ์</option>
+            <option value="Business" {% if current_branch == 'Business' %}selected{% endif %}>ห้องสมุดสังเวียน อินทรวิชัย</option>
+            <option value="Political" {% if current_branch == 'Political' %}selected{% endif %}>ห้องสมุดดิเรก ชัยนาม</option>
+            <option value="JC" {% if current_branch == 'JC' %}selected{% endif %}>ห้องสมุดวารสารศาสตร์</option>
+            <option value="Economic" {% if current_branch == 'Economic' %}selected{% endif %}>ห้องสมุดป๋วยฯ (เศรษฐศาสตร์)</option>
+            <option value="Medicine" {% if current_branch == 'Medicine' %}selected{% endif %}>ห้องสมุดนงเยาว์ ชัยเสรี</option>
+            <option value="Lampang" {% if current_branch == 'Lampang' %}selected{% endif %}>ห้องสมุดบุญชู ตรีทอง</option>
+            <option value="Pattaya" {% if current_branch == 'Pattaya' %}selected{% endif %}>ห้องสมุดพัทยา</option>
+            <option value="Public" {% if current_branch == 'Public' %}selected{% endif %}>ห้องสมุดประชาชน</option>
+        </select>
+        
+        <button type="submit" class="btn btn-primary">ค้นหา/กรอง</button>
+        <a href="/history" class="btn btn-outline-secondary">ล้างค่า</a>
+        <a href="/upload_custom" class="btn btn-success mb-3">
+            <i class="bi bi-cloud-upload"></i> อัปโหลดไฟล์แก้ไขเอง (Word)
+        </a>
+    </form>
+
+    <!-- 🌟 ฟอร์มหลักสำหรับจัดการ Batch Action -->
+    <form method="POST" action="/batch_action">
+        <!-- แผงปุ่มจัดการ Batch -->
+        <div class="card mb-3 bg-light">
+            <div class="card-body d-flex align-items-center gap-2">
+                <strong>จัดการที่เลือก:</strong>
+                <button type="submit" name="action" value="zip" class="btn btn-info btn-sm text-white">
+                    <i class="bi bi-file-zip"></i> โหลดแบบ Zip
+                </button>
+                <button type="submit" name="action" value="merge" class="btn btn-warning btn-sm">
+                    <i class="bi bi-file-pdf"></i> รวมเป็น 1 PDF
+                </button>
+                <button type="submit" formaction="/send_to_google" class="btn btn-success btn-sm text-white" formmethod="POST">
+                    <i class="bi bi-cloud-arrow-up"></i> ส่งขึ้น Google Sheet
+                </button>
+                <button type="submit" name="action" value="post_excel" class="btn btn-secondary btn-sm text-white" style="background-color: #27ae60; border-color: #27ae60;">
+                <i class="bi bi-file-earmark-excel"></i> สร้างใบนำส่ง (Excel)
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm text-white" onclick="generateSummaryText()">
+                    <i class="bi bi-clipboard-data"></i> สรุปข้อมูลสำหรับขอเลขอว.
+                </button>
+                <button type="submit" name="action" value="envelope" class="btn btn-warning btn-sm text-dark" style="background-color: #f1c40f; border-color: #f1c40f;">
+                    <i class="bi bi-envelope"></i> สร้างซองจดหมาย
+                </button>
+                <div class="ms-auto">
+                    <button type="submit" name="action" value="delete" class="btn btn-danger btn-sm" onclick="return confirm('คุณแน่ใจหรือไม่ว่าต้องการลบรายการที่เลือกทั้งหมด?');">
+                        <i class="bi bi-trash"></i> ลบที่เลือก
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ตารางแสดงข้อมูล -->
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle bg-white">
+                <thead class="table-dark text-center">
+                    <tr>
+                        <th style="width: 50px;">
+                            <input class="form-check-input" type="checkbox" id="selectAll">
+                        </th>
+                        <th>Doc_No</th>
+                        <th>สาขา</th>
+                        <th>ชื่อบุคคล/หน่วยงาน</th>
+                        <th>สถานะ</th>
+                        <th>จัดการ (ดาวน์โหลด / ส่งเซ็น)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if records %}
+                        {% set current = namespace(date='') %}
+                        
+                        {% for r in records %}
+                            
+                            <!-- เช็กวันที่เพื่อสร้างเส้นคั่น -->
+                            {% if current.date != r[2] %}
+                                <tr>
+                                    <td colspan="6" class="fw-bold text-primary" style="background-color: #F6E4E6; border-top: 3px solid #C9973A;">
+                                        <i class="bi bi-calendar-event"></i> เอกสารวันที่: {{ r[2] | thai_date }}
+                                    </td>
+                                </tr>
+                                {% set current.date = r[2] %}
+                            {% endif %}
+                        
+                            <tr>
+                                <td class="text-center">
+                                    <input class="form-check-input select-item" type="checkbox" name="selected_ids" value="{{ r[0] }}">
+                                </td>
+                                
+                                <!-- 🌟 คอลัมน์ Doc_No (เหลือแค่ปุ่มเปิด Modal) -->
+                                <td>
+                                    {% if r[1] and r[1] != 'Draft' and r[1] != '' %}
+                                        {{ r[1] }}
+                                    {% else %}
+                                        <!-- ปุ่มกดเพื่อเปิด Modal ของใครของมัน -->
+                                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#docNoModal{{ r[0] }}">
+                                            <i class="bi bi-pencil-square"></i> ใส่เลข อว.
+                                        </button>
+                                    {% endif %}
+                                </td>
+                                
+                                <td class="text-center">
+                                    <span class="badge bg-info text-dark">{{ r[10] }}</span>
+                                </td>
+                                
+                                <td>{{ r[3] }}</td>
+                                
+                                 <!-- คอลัมน์สถานะ -->
+                                <td class="text-center">
+                                    {% if r[11] == 'Completed' %}
+                                        <span class="badge bg-primary"><i class="bi bi-check-circle"></i> สำเร็จ (เข้า Sheet)</span>
+                                    {% elif r[11] == 'Signed' %}
+                                        <span class="badge bg-success">เซ็นแล้ว</span>
+                                    {% elif r[11] == 'Pending' %}
+                                        <span class="badge bg-warning text-dark">รอผู้บริหารเซ็น</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">รอดำเนินการ</span>
+                                    {% endif %}
+                                </td>
+                                
+                                <!-- คอลัมน์จัดการ -->
+                                <td>
+                                    <div class="d-flex gap-2 justify-content-center align-items-center flex-wrap">
+                                        <!-- ปุ่มดูไฟล์ (แท็บใหม่) -->
+                                        <a href="{{ url_for('view_pdf', record_id=r[0]) }}" target="_blank" class="btn btn-sm btn-info text-white" title="เปิดดูไฟล์ PDF">
+                                            <i class="bi bi-eye"></i> ดูไฟล์
+                                        </a>
+
+                                        <div class="btn-group">
+                                            <a href="/download_word/{{ r[8] }}" class="btn btn-outline-primary btn-sm" title="ดาวน์โหลด Word ไปแก้ไข">Word</a>
+                                            <button type="button" class="btn btn-primary btn-sm" onclick="triggerReplace('{{ r[0] }}')" title="อัปโหลดไฟล์ Word ที่แก้แล้วทับของเดิม">
+                                                <i class="bi bi-upload"></i>
+                                            </button>
+                                        </div>
+                                        
+                                        {% if r[11] == 'Signed' %}
+                                            <a href="/static/pdfs/{{ r[12] }}" class="btn btn-success btn-sm" download title="ดาวน์โหลด PDF ที่เซ็นแล้ว">PDF (เซ็นแล้ว)</a>
+                                        {% elif r[11] == 'Pending' %}
+                                            <a href="/download/{{ r[8] }}" class="btn btn-outline-danger btn-sm" title="ดาวน์โหลด PDF ต้นฉบับ">PDF (ต้นฉบับ)</a>
+                                            <button type="button" class="btn btn-warning btn-sm" disabled>รอเซ็น</button>
+                                        {% else %}
+                                            <a href="/download/{{ r[8] }}" class="btn btn-outline-danger btn-sm" title="ดาวน์โหลด PDF ต้นฉบับ">PDF</a>
+                                            
+                                            <!-- ถ้ายังไม่มีเลขที่ จะซ่อนปุ่มส่งเซ็นไว้ก่อน เพื่อเตือนให้กรอกเลขที่ก่อน -->
+                                            {% if not r[1] or r[1] == 'Draft' or r[1] == '' %}
+                                                <button type="button" class="btn btn-secondary btn-sm" disabled title="กรุณากรอกเลขที่ก่อนส่งเซ็น">ส่งเซ็น</button>
+                                            {% else %}
+                                                <a href="/send_to_sign/{{ r[0] }}" class="btn btn-primary btn-sm">ส่งเซ็น</a>
+                                            {% endif %}
+                                        {% endif %}
+                                        
+                                        <!-- ถ้ามีอีเมล (r[15]) ถึงจะโชว์ปุ่มส่งอีเมล -->
+                                        {% if r[15] %} 
+                                            <button type="button" class="btn btn-outline-info btn-sm" onclick="openEmailModal('{{ r[0] }}', '{{ r[15] }}')" title="ส่งเอกสารผ่านอีเมล">
+                                                <i class="bi bi-envelope"></i>
+                                            </button>
+                                        {% endif %}
+                                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="deleteSingle('{{ r[0] }}')" title="ลบรายการนี้">ลบ</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">ไม่มีข้อมูลประวัติการสร้างจดหมาย</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </form>
+    <!-- 🌟 จบฟอร์มหลักตรงนี้ -->
+
+    <!-- ========================================== -->
+    <!-- 🌟 พื้นที่สำหรับ Modal ทั้งหมด (ต้องอยู่นอกฟอร์ม) -->
+    <!-- ========================================== -->
+
+    <!-- 🌟 1. Loop สร้าง Modal กรอกเลข อว. ไว้ "นอก" ฟอร์มหลัก -->
+    {% if records %}
+        {% for r in records %}
+            {% if not r[1] or r[1] == 'Draft' or r[1] == '' %}
+                <!-- Modal กรอกเลข (แยกตาม ID ของแต่ละคน) -->
+                <div class="modal fade text-start" id="docNoModal{{ r[0] }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <!-- ส่งไปที่ URL ใหม่ที่มี ID ติดไปด้วย -->
+                            <form action="/update_doc_no/{{ r[0] }}" method="POST">
+                                <div class="modal-header bg-primary text-white">
+                                    <h5 class="modal-title">กรอกเลขที่ อว. และวันที่</h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold">เลขที่ อว. ที่ได้รับ:</label>
+                                        <input type="text" name="new_doc_no" class="form-control" required placeholder="อว.67.23/...">
+                                    </div>
+                                    
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                                    <button type="submit" class="btn btn-primary">อัปเดตและสร้าง PDF ใหม่</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+
+    <!-- 🌟 2. ฟอร์มซ่อนสำหรับการลบรายบุคคล -->
+    <form id="delete-form" method="POST" action="" style="display: none;"></form>
+    
+    <!-- 🌟 3. ฟอร์มซ่อนสำหรับ Replace Word -->
+    <form id="replace-form" method="POST" action="" enctype="multipart/form-data" style="display: none;">
+        <input type="file" id="replace-file-input" name="replacement_word" accept=".docx" onchange="submitReplaceForm()">
+    </form>
+
+    <!-- 🌟 4. Modal สรุปข้อความสำหรับส่ง LINE -->
+    <div class="modal fade" id="summaryModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-secondary text-white">
+                    <h5 class="modal-title"><i class="bi bi-line"></i> สรุปข้อมูลสำหรับขอเลข อว.</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <textarea id="summaryTextArea" class="form-control bg-light" rows="10" readonly style="resize: none;"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">ปิด</button>
+                    <button type="button" class="btn btn-success" onclick="copySummaryText()">
+                        <i class="bi bi-clipboard-check"></i> คัดลอกข้อความ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🌟 5. Email Modal -->
+    <div class="modal fade" id="emailModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="/send_email" method="POST">
+                    <div class="modal-header bg-info text-white">
+                        <h5 class="modal-title"><i class="bi bi-envelope-paper"></i> ส่งเอกสารทางอีเมล</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="record_id" id="email_record_id">
+                        
+                        <div class="mb-3">
+                            <label class="form-label text-muted">ส่งไปยัง:</label>
+                            <input type="email" id="email_recipient" class="form-control bg-light" readonly>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">เลือกผู้ให้บริการ (ของคุณ)</label>
+                            <select name="provider" class="form-select">
+                                <option value="gmail">Gmail</option>
+                                <option value="outlook">Outlook / Hotmail / Office365</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">อีเมลผู้ส่ง</label>
+                            <input type="email" name="sender_email" class="form-control" required placeholder="ตัวอย่าง: admin@gmail.com">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">รหัสผ่านสำหรับแอป (App Password)</label>
+                            <input type="password" name="sender_password" class="form-control" required placeholder="กรอกรหัสผ่าน (App Password)">
+                            <small class="text-danger mt-1 d-block">* จำเป็นต้องใช้ <strong>App Password (รหัสผ่านแอป)</strong> ไม่ใช่รหัสผ่านล็อกอินปกติ</small>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                        <button type="submit" class="btn btn-info text-white"><i class="bi bi-send"></i> ยืนยันการส่ง</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // สคริปต์สำหรับ Checkbox เลือกทั้งหมด
+    document.getElementById('selectAll').addEventListener('change', function(e) {
+        let checkboxes = document.querySelectorAll('.select-item');
+        checkboxes.forEach(cb => {
+            cb.checked = e.target.checked;
+        });
+    });
+
+    // สคริปต์สำหรับการลบรายบุคคล
+    function deleteSingle(id) {
+        if(confirm('คุณต้องการลบรายการนี้ใช่หรือไม่?')) {
+            let form = document.getElementById('delete-form');
+            form.action = '/delete/' + id;
+            form.submit();
+        }
+    }
+
+    // สคริปต์สำหรับเด้งแจ้งเตือนเมื่อส่งขึ้น Google Sheet สำเร็จ
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('success') === 'sheet') {
+        alert('✅ ส่งข้อมูลและอัปโหลดไฟล์ขึ้น Google Sheet สำเร็จเรียบร้อยแล้ว!');
+        window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    
+    // สคริปต์สำหรับเรียกหน้าต่างเลือกไฟล์
+    function triggerReplace(id) {
+        let form = document.getElementById('replace-form');
+        form.action = '/replace_word/' + id;
+        document.getElementById('replace-file-input').click();
+    }
+
+    // สคริปต์สำหรับกดตกลงแล้วส่งไฟล์ทันที
+    function submitReplaceForm() {
+        let fileInput = document.getElementById('replace-file-input');
+        if (fileInput.files.length > 0) {
+            document.getElementById('replace-form').submit();
+        }
+    }
+    
+    function openEmailModal(id, email) {
+        document.getElementById('email_record_id').value = id;
+        document.getElementById('email_recipient').value = email;
+        var emailModal = new bootstrap.Modal(document.getElementById('emailModal'));
+        emailModal.show();
+    }
+    
+    // แจ้งเตือนส่งอีเมลสำเร็จ
+    const emailParams = new URLSearchParams(window.location.search);
+    if (emailParams.get('success') === 'email') {
+        alert('✅ ส่งอีเมลพร้อมแนบเอกสาร PDF ให้ผู้รับสำเร็จเรียบร้อยแล้ว!');
+        window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    
+    // ดึงข้อมูลจาก Python มาแสดงในหน้าต่างสรุป LINE
+    function generateSummaryText() {
+        let checked = document.querySelectorAll('.select-item:checked');
+        if(checked.length === 0) {
+            alert('กรุณาติ๊กเลือกรายการในตารางอย่างน้อย 1 รายการครับ');
+            return;
+        }
+
+        let ids = Array.from(checked).map(cb => cb.value);
+
+        fetch('/api/summary_text', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ selected_ids: ids })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if(data.error) {
+                alert('เกิดข้อผิดพลาด: ' + data.error);
+            } else {
+                document.getElementById('summaryTextArea').value = data.text;
+                var summaryModal = new bootstrap.Modal(document.getElementById('summaryModal'));
+                summaryModal.show();
+            }
+        })
+        .catch(error => console.error('Error:', error));
+    }
+
+    // กดปุ่มแล้วคัดลอกลง Clipboard ทันที
+    // ต้องใส่ event เป็นพารามิเตอร์ด้วย เพื่อให้ดึงปุ่มมาเปลี่ยนสีได้ถูกต้อง
+function copySummaryText(event) {
+    let copyText = document.getElementById("summaryTextArea");
+    let textToCopy = copyText.value;
+
+    // หาตัวปุ่มที่ถูกกด (เพื่อนำไปทำลูกเล่นเปลี่ยนสี)
+    let btn = event ? event.currentTarget : window.event.srcElement;
+    let originalHTML = btn.innerHTML;
+
+    // ฟังก์ชันสำหรับเปลี่ยนหน้าตาปุ่มเมื่อคัดลอกสำเร็จ (เอาโค้ดเดิมของคุณมาใช้)
+    const showSuccess = () => {
+        btn.innerHTML = '<i class="bi bi-check-circle"></i> คัดลอกสำเร็จ!';
+        btn.classList.replace('btn-success', 'btn-dark');
+        
+        setTimeout(() => {
+            btn.innerHTML = originalHTML;
+            btn.classList.replace('btn-dark', 'btn-success');
+        }, 2000);
+    };
+
+    // วิธีที่ 1: พยายามใช้ API รุ่นใหม่ก่อน (ถ้าเป็น HTTPS)
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(textToCopy).then(() => {
+            showSuccess();
+        }).catch(err => {
+            // ถ้าพัง ให้สลับไปใช้วิธีสำรอง
+            fallbackCopyText(textToCopy, showSuccess);
+        });
+    } else {
+        // วิธีที่ 2: ถ้าเว็บเป็น HTTP ธรรมดา ให้ใช้วิธีสำรองทันที
+        fallbackCopyText(textToCopy, showSuccess);
+    }
+}
+
+// ฟังก์ชันสำรอง (สร้างกล่องล่องหน เพื่อบังคับคัดลอก)
+function fallbackCopyText(text, successCallback) {
+    var textArea = document.createElement("textarea");
+    textArea.value = text;
+    
+    // ซ่อนกล่องล่องหน
+    textArea.style.top = "0";
+    textArea.style.left = "0";
+    textArea.style.position = "fixed";
+    textArea.style.opacity = "0";
+
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+
+    try {
+        // บังคับคัดลอกแบบดั้งเดิม (รอดทุกเบราว์เซอร์)
+        var successful = document.execCommand('copy');
+        if (successful) {
+            successCallback(); // เรียกใช้ลูกเล่นเปลี่ยนสีปุ่ม
+        } else {
+            alert('ไม่สามารถคัดลอกได้ กรุณาเลือกข้อความแล้วกดคัดลอกเองครับ');
+        }
+    } catch (err) {
+        alert('ไม่สามารถคัดลอกได้ กรุณาเลือกข้อความแล้วกดคัดลอกเองครับ');
+    }
+    
+    document.body.removeChild(textArea);
+}
+    
+    // สคริปต์สำหรับเซ็ตค่าเริ่มต้นเป็นวันที่ของ "วันนี้" อัตโนมัติในทุกๆ กล่อง Modal
+    document.addEventListener('DOMContentLoaded', (event) => {
+        let today = new Date().toISOString().split('T')[0];
+        let dateInputs = document.querySelectorAll('.auto-today-date');
+        dateInputs.forEach(input => {
+            input.value = today;
+        });
+    });
+</script>
+{% endblock %}

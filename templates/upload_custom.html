@@ -1,0 +1,68 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<div class="container mt-4" style="max-width: 800px;">
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0"><i class="bi bi-cloud-upload"></i> อัปโหลดเอกสารที่แก้ไขเอง (Word)</h4>
+        </div>
+        <div class="card-body p-4">
+            <p class="text-muted mb-4">
+                ใช้ในกรณีที่เอกสารที่ระบบสร้างให้มีข้อผิดพลาด คุณสามารถนำไฟล์ Word ไปแก้ไขเองด้านนอก แล้วอัปโหลดกลับเข้ามาเพื่อให้ระบบสร้าง PDF และบันทึกประวัติให้ใหม่
+            </p>
+            
+            <!-- ต้องมี enctype="multipart/form-data" เสมอเมื่อมีการอัปโหลดไฟล์ -->
+            <form method="POST" action="/upload_custom" enctype="multipart/form-data">
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="fw-bold">เลขที่ (Doc_No)</label>
+                        <input type="text" name="doc_no" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="fw-bold">วัน เดือน ปี (Date)</label>
+                        <input type="date" name="date" class="form-control" required>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="fw-bold">ชื่อบุคคล/หน่วยงาน (Name)</label>
+                        <input type="text" name="name" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="fw-bold">สาขาห้องสมุด (Branch)</label>
+                        <select name="branch" class="form-select" required>
+                            <option value="" disabled selected>-- กรุณาเลือกสาขา --</option>
+                            <option value="Pridi">หอสมุดปรีดี พนมยงค์ (Pridi)</option>
+                            <option value="Puay">หอสมุดป๋วย อึ๊งภากรณ์ (Puay)</option>
+                            <option value="Law">ห้องสมุดสัญญา ธรรมศักดิ์ (Law)</option>
+                            <option value="Business">ห้องสมุดสังเวียน อินทรวิชัย (Business)</option>
+                            <option value="Political">ห้องสมุดดิเรก ชัยนาม (Political)</option>
+                            <option value="JC">ห้องสมุดวารสารศาสตร์ (JC)</option>
+                            <option value="Economic">ห้องสมุดป๋วย อึ๊งภากรณ์ (Economic)</option>
+                            <option value="Medicine">ห้องสมุดนงเยาว์ ชัยเสรี (Medicine)</option>
+                            <option value="Lampang">ห้องสมุดบุญชู ตรีทอง (Lampang)</option>
+                            <option value="Pattaya">ห้องสมุดพัทยา (Pattaya)</option>
+                            <option value="Public">ห้องสมุดประชาชน (Public)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="fw-bold text-danger">อัปโหลดไฟล์ Word (.docx) ที่แก้ไขแล้ว</label>
+                    <input type="file" name="custom_word" class="form-control border-danger" accept=".docx" required>
+                </div>
+
+                <hr>
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="/history" class="btn btn-secondary">ยกเลิก</a>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-file-earmark-pdf"></i> สร้าง PDF และบันทึกประวัติ
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

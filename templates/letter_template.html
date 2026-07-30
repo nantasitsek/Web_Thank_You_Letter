@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        @page {
+            size: A4;
+            margin: 2.5cm; /* ระยะขอบกระดาษมาตรฐาน */
+        }
+        body {
+            /* แนะนำให้ใช้ฟอนต์มาตรฐานราชการ ถ้าไม่มีในเครื่อง PDF อาจแสดงฟอนต์พื้นฐานแทน */
+            font-family: 'TH Sarabun New', 'TH Sarabun PSK', sans-serif; 
+            font-size: 16pt; 
+            line-height: 1.15;
+            color: black;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .logo {
+            width: 3.5cm; /* ขนาดโลโก้ */
+        }
+        .doc-no-org {
+            position: relative;
+            height: 80px;
+        }
+        .doc-no {
+            position: absolute;
+            left: 0;
+            top: 20px;
+        }
+        .org-name {
+            position: absolute;
+            right: 0;
+            top: 0;
+            text-align: left;
+        }
+        .date-section {
+            text-align: center;
+            margin-top: 10px;
+            margin-bottom: 20px;
+        }
+        .content-section {
+            margin-top: 20px;
+        }
+        .indent {
+            padding-left: 2.5cm; /* ย่อหน้า */
+            margin-bottom: 10px;
+            text-align: justify;
+        }
+        .signature-section {
+            margin-top: 40px;
+            margin-left: 8cm; /* ขยับลายเซ็นไปทางขวา */
+            text-align: center;
+        }
+        .footer {
+            margin-top: 40px;
+            font-size: 14pt;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <!-- เราจะส่ง path ของรูปมาจาก Python เพื่อให้ WeasyPrint หาเจอ -->
+        <img src="tu_logo.jpg" class="logo" alt="TU Logo">
+    </div>
+
+    <div class="doc-no-org">
+        <div class="doc-no">ที่ อว 67.09/{{ doc_no }}</div>
+        <div class="org-name">
+            หอสมุดแห่งมหาวิทยาลัยธรรมศาสตร์<br>
+            2 ถนนพระจันทร์ แขวงพระบรมมหาราชวัง<br>
+            เขตพระนคร กรุงเทพฯ 10200
+        </div>
+    </div>
+    
+    <div class="date-section">
+        {{ thai_date }}
+    </div>
+    
+    <div style="margin-bottom: 20px;">
+        เรื่อง ตอบขอบคุณ<br>
+        เรียน {{ name }}
+    </div>
+    
+    <div class="content-section">
+        <div class="indent">
+            ตามที่{{ pronoun }} ได้กรุณามอบเอกสารสิ่งพิมพ์ตามรายการข้างท้ายนี้ ให้กับหอสมุดแห่งมหาวิทยาลัยธรรมศาสตร์ เพื่อเผยแพร่ ให้บริการ เป็นประโยชน์ต่อการศึกษาค้นคว้าและการวิจัย หอสมุดฯ ได้รับสิ่งพิมพ์ไว้แล้วด้วยความขอบคุณยิ่ง และหวังเป็นอย่างยิ่งว่าจะได้รับความอนุเคราะห์จากท่านอีกในโอกาสต่อไป
+        </div>
+        <div class="indent">
+            จึงเรียนมาเพื่อโปรดทราบ
+        </div>
+    </div>
+    
+    <div class="signature-section">
+        ขอแสดงความนับถือ<br><br><br><br>
+        (ชัยสิทธิ์ อังคะปัญญาเดช)<br>
+        หัวหน้างานบริการท่าพระจันทร์
+    </div>
+    
+    <div class="footer">
+        หอสมุดปรีดี พนมยงค์<br>
+        โทร 0-2613-3537, 0-2613-3539<br><br>
+        เอกสารสิ่งพิมพ์ที่ได้รับ :<br>
+        1. {{ title }} จำนวน {{ qt }} {{ nc }}
+    </div>
+
+</body>
+</html>

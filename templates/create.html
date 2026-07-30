@@ -1,0 +1,263 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<h2>ฟอร์มสร้างจดหมาย</h2>
+<!-- เพิ่ม id="createForm" เพื่อให้ JS สั่ง Submit ได้ -->
+<form method="POST" id="createForm">
+    <!-- แถวที่ 1: เลขที่ และ วันที่ -->
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <label class="fw-bold">เลขที่ (Doc_No)</label>
+            <input type="text" name="doc_no" id="doc_no" class="form-control" placeholder="ถ้ายังไม่มี เว้นว่างไว้ก่อนได้">
+        </div>
+        <div class="col-md-6">
+            <label class="fw-bold">วัน เดือน ปี (Date)</label>
+            <input type="date" name="date" id="date" class="form-control" required>
+        </div>
+    </div>
+
+    <!-- แถวที่ 2: สรรพนาม และ ชื่อ -->
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <label class="fw-bold text-primary mb-2">สรรพนาม (Pronoun)</label>
+            <div class="mb-2">
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="pronoun_type" id="pro1" value="ท่าน" checked onchange="togglePronoun()">
+                    <label class="form-check-label" for="pro1">ท่าน (พิมพ์ติดชื่อ)</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="pronoun_type" id="pro2" value="custom" onchange="togglePronoun()">
+                    <label class="form-check-label" for="pro2">องค์กร/อื่นๆ (เว้นวรรค)</label>
+                </div>
+            </div>
+            <input type="text" name="pronoun_custom" id="pronoun_custom" class="form-control border-primary" placeholder="พิมพ์ชื่อองค์กร หรือ สรรพนามอื่นๆ..." style="display: none;">
+        </div>
+        
+        <div class="col-md-6">
+            <label class="fw-bold">ชื่อบุคคล/หน่วยงาน (Name)</label>
+            <input type="text" name="name" id="name" class="form-control" required>
+        </div>
+    </div>
+
+    <!-- 🌟 แถวใหม่: ที่อยู่ (ไม่บังคับกรอก) -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <label class="fw-bold text-muted">หน่วยงานที่บริจาค / ที่อยู่ (Address) <small class="fw-normal text-secondary">(ไม่บังคับ)</small></label>
+            <textarea name="address" id="address" class="form-control" rows="2" placeholder="กรอกที่อยู่ หรือเว้นว่างไว้ได้"></textarea>
+        </div>
+    </div>
+
+    <!-- 🌟 แถวใหม่: เบอร์โทร และ อีเมล (ไม่บังคับกรอก) -->
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <label class="fw-bold text-muted">เบอร์โทรศัพท์ (Tel) <small class="fw-normal text-secondary">(ไม่บังคับ)</small></label>
+            <input type="text" name="phone" id="phone" class="form-control" placeholder="ตัวอย่าง: 081-234-5678">
+        </div>
+        <div class="col-md-6">
+            <label class="fw-bold text-muted">อีเมล (Email) <small class="fw-normal text-secondary">(ไม่บังคับ)</small></label>
+            <input type="email" name="email" id="email" class="form-control" placeholder="ตัวอย่าง: example@email.com">
+        </div>
+    </div>
+
+    <!-- แถว: เลือกสาขา และ ภาษา -->
+    <div class="row mb-4 p-3 bg-light rounded border">
+        <div class="col-md-6">
+            <label class="fw-bold text-primary mb-2">เลือกสาขาห้องสมุด</label>
+            <select name="branch" class="form-select border-primary" required>
+                <option value="" disabled selected>-- กรุณาเลือกสาขา --</option>
+                <option value="Pridi">หอสมุดปรีดี พนมยงค์ (Pridi)</option>
+                <option value="Puay">หอสมุดป๋วย อึ๊งภากรณ์ (Puay)</option>
+                <option value="Law">ห้องสมุดสัญญา ธรรมศักดิ์ (Law)</option>
+                <option value="Business">ห้องสมุดสังเวียน อินทรวิชัย (Business)</option>
+                <option value="Political">ห้องสมุดดิเรก ชัยนาม (Political)</option>
+                <option value="JC">ห้องสมุดวารสารศาสตร์ (JC)</option>
+                <option value="Economic">ห้องสมุดป๋วย อึ๊งภากรณ์ (Economic)</option>
+                <option value="Medicine">ห้องสมุดนงเยาว์ ชัยเสรี (Medicine)</option>
+                <option value="Lampang">ห้องสมุดบุญชู ตรีทอง (Lampang)</option>
+                <option value="Pattaya">ห้องสมุดพัทยา (Pattaya)</option>
+                <option value="Public">ห้องสมุดประชาชน (Public)</option>
+            </select>
+        </div>
+
+        <div class="col-md-6">
+            <label class="fw-bold text-primary mb-2">เลือกภาษาของจดหมาย</label>
+            <div class="mt-1">
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="language" id="langThai" value="Thai" required>
+                    <label class="form-check-label fw-bold" for="langThai">ภาษาไทย (Thai)</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="language" id="langEng" value="Eng" required>
+                    <label class="form-check-label fw-bold" for="langEng">ภาษาอังกฤษ (English)</label>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <hr>
+    <h5>รายการหนังสือ</h5>
+    <div id="books-container">
+        <!-- ปรับขนาด col ให้รองรับปุ่มลบ และเพิ่ม align-items-end -->
+        <div class="row mb-3 book-item align-items-end">
+            <div class="col-md-5">
+                <label>ชื่อหนังสือ (Title)</label>
+                <input type="text" name="title[]" class="form-control" required>
+            </div>
+            <div class="col-md-3">
+                <label>จำนวน (QT)</label>
+                <input type="number" name="qt[]" class="form-control" required>
+            </div>
+            <div class="col-md-3">
+                <label>ลักษณะนาม (NC)</label>
+                <input type="text" name="nc[]" class="form-control" required>
+            </div>
+            <div class="col-md-1">
+                <!-- เว้นว่างไว้สำหรับแถวแรก จะได้ไม่โดนเผลอลบจนหมด -->
+            </div>
+        </div>
+    </div>
+    
+    <button type="button" class="btn btn-sm btn-outline-primary mb-4" onclick="addBook()">+ เพิ่มรายการหนังสือ</button>
+    <hr>
+
+    <button type="button" class="btn btn-info text-white" onclick="showPreview()">
+        <i class="bi bi-eye"></i> ดูตัวอย่างก่อนสร้าง
+    </button>
+</form>
+
+<!-- Modal สำหรับแสดง Preview -->
+<div class="modal fade" id="previewModal" tabindex="-1" aria-labelledby="previewModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="previewModalLabel">ตรวจสอบข้อมูลก่อนสร้างจดหมาย</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="card p-3 bg-light">
+            <p><strong>เลขที่เอกสาร:</strong> <span id="prev_doc_no" class="text-primary"></span></p>
+            <p><strong>วันที่:</strong> <span id="prev_date"></span></p>
+            <hr>
+            <p><strong>เรียน (สรรพนาม):</strong> <span id="prev_pronoun"></span></p>
+            <p><strong>ชื่อบุคคล/หน่วยงาน:</strong> <span id="prev_name"></span></p>
+            
+            <!-- 🌟 แสดงข้อมูลเสริมใน Preview -->
+            <div class="bg-white p-2 border rounded mt-2 mb-3">
+                <p class="mb-1" style="font-size: 0.9em;"><strong>ที่อยู่:</strong> <span id="prev_address" class="text-secondary"></span></p>
+                <p class="mb-1" style="font-size: 0.9em;"><strong>เบอร์โทร:</strong> <span id="prev_phone" class="text-secondary"></span></p>
+                <p class="mb-1" style="font-size: 0.9em;"><strong>อีเมล:</strong> <span id="prev_email" class="text-secondary"></span></p>
+            </div>
+
+            <hr>
+            <p><strong>รายการหนังสือ:</strong></p>
+            <ul id="prev_books" class="mb-0">
+                <!-- รายการหนังสือจะถูกดึงมาแสดงที่นี่ -->
+            </ul>
+        </div>
+        <p class="text-danger mt-3 mb-0" style="font-size: 0.9em;">
+            * กรุณาตรวจสอบความถูกต้องของข้อมูล หากถูกต้องแล้วกดยืนยันด้านล่าง
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">กลับไปแก้ไข</button>
+        <button type="button" class="btn btn-success" onclick="submitForm()">ยืนยันและสร้างจดหมาย</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+    function addBook() {
+        const container = document.getElementById('books-container');
+        const row = document.createElement('div');
+        row.className = 'row mb-3 book-item align-items-end'; 
+        
+        row.innerHTML = `
+            <div class="col-md-5">
+                <input type="text" name="title[]" class="form-control" placeholder="ชื่อหนังสือ" required>
+            </div>
+            <div class="col-md-3">
+                <input type="number" name="qt[]" class="form-control" placeholder="จำนวน" required>
+            </div>
+            <div class="col-md-3">
+                <input type="text" name="nc[]" class="form-control" placeholder="ลักษณะนาม" required>
+            </div>
+            <div class="col-md-1">
+                <button type="button" class="btn btn-danger remove-book-btn">ลบ</button>
+            </div>
+        `;
+        container.appendChild(row);
+    }
+
+    document.getElementById('books-container').addEventListener('click', function(e) {
+        if (e.target.classList.contains('remove-book-btn')) {
+            e.target.closest('.book-item').remove();
+        }
+    });
+
+    function togglePronoun() {
+        const customRadio = document.getElementById('pro2');
+        const customInput = document.getElementById('pronoun_custom');
+        if (customRadio.checked) {
+            customInput.style.display = 'block';
+            customInput.required = true;
+        } else {
+            customInput.style.display = 'none';
+            customInput.required = false;
+        }
+    }
+
+    function showPreview() {
+        document.getElementById('prev_doc_no').innerText = document.getElementById('doc_no').value || '-';
+        document.getElementById('prev_date').innerText = document.getElementById('date').value || '-';
+        document.getElementById('prev_name').innerText = document.getElementById('name').value || '-';
+        
+        // 🌟 อัปเดตข้อมูลใหม่ใน Preview (ถ้าว่างให้ขึ้นว่า "ไม่ได้ระบุ")
+        document.getElementById('prev_address').innerText = document.getElementById('address').value || 'ไม่ได้ระบุ';
+        document.getElementById('prev_phone').innerText = document.getElementById('phone').value || 'ไม่ได้ระบุ';
+        document.getElementById('prev_email').innerText = document.getElementById('email').value || 'ไม่ได้ระบุ';
+
+        let pronounType = document.querySelector('input[name="pronoun_type"]:checked');
+        if (pronounType) {
+            if (pronounType.value === 'ท่าน') {
+                document.getElementById('prev_pronoun').innerText = 'ท่าน';
+            } else {
+                let customPronoun = document.getElementById('pronoun_custom') ? document.getElementById('pronoun_custom').value : '';
+                document.getElementById('prev_pronoun').innerText = customPronoun || '-';
+            }
+        }
+
+        let titles = document.getElementsByName('title[]');
+        let qts = document.getElementsByName('qt[]');
+        let ncs = document.getElementsByName('nc[]');
+        let bookListHtml = '';
+        
+        for (let i = 0; i < titles.length; i++) {
+            if (titles[i].value.trim() !== '') {
+                let qty = qts[i] ? qts[i].value : '-';
+                let nc = ncs[i] ? ncs[i].value : '';
+                bookListHtml += `<li>${titles[i].value} (จำนวน ${qty} ${nc})</li>`;
+            }
+        }
+        
+        if (bookListHtml === '') {
+            bookListHtml = '<li class="text-danger">ยังไม่ได้ระบุหนังสือ</li>';
+        }
+        document.getElementById('prev_books').innerHTML = bookListHtml;
+
+        var previewModal = new bootstrap.Modal(document.getElementById('previewModal'));
+        previewModal.show();
+    }
+
+    function submitForm() {
+        const form = document.getElementById('createForm');
+        if(form.checkValidity()) {
+            form.submit();
+        } else {
+            var previewModal = bootstrap.Modal.getInstance(document.getElementById('previewModal'));
+            previewModal.hide();
+            form.reportValidity(); 
+        }
+    }
+</script>
+{% endblock %}
